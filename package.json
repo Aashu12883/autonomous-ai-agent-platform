@@ -1,0 +1,8 @@
+{
+  "name": "autonomous-ai-agent-platform",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix server install && npm --prefix client install --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server start"
+  }
+}

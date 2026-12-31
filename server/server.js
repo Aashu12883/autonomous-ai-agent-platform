@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -10,18 +13,37 @@ import fileRouter from "./routes/fileRoutes.js";
 import taskRouter from "./routes/taskRoutes.js";
 import chatRouter from "./routes/chatRoutes.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const clientDistPath = path.resolve(__dirname, "../client/dist");
+
 const app = express();
 
-app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.set("trust proxy", 1);
+if (process.env.CLIENT_URL) {
+    app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+}
 app.use(cookieParser());
 app.use(express.json());
 
-app.get("/", (_req, res) => res.send("Server is Live"));
+app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 app.use("/api/auth", authRouter);
 app.use("/api/bots", botRouter);
 app.use("/api/files", fileRouter);
 app.use("/api/tasks", taskRouter);
 app.use("/api/chat", chatRouter);
+
+if (fs.existsSync(clientDistPath)) {
+    app.use(express.static(clientDistPath));
+    app.use((req, res, next) => {
+        if (req.method === "GET" && !req.path.startsWith("/api")) {
+            return res.sendFile(path.join(clientDistPath, "index.html"));
+        }
+        next();
+    });
+} else {
+    app.get("/", (_req, res) => res.send("Server is Live"));
+}
 
 app.use(errorHandler);
 
